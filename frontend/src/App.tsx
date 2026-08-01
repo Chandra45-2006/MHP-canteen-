@@ -15,12 +15,13 @@ import PrivacyView from './views/PrivacyView';
 import TermsView from './views/TermsView';
 import AdminLoginView from './views/AdminLoginView';
 import AdminView from './views/AdminView';
+import ResetPasswordView from './views/ResetPasswordView';
 
 export type View =
   | 'login' | 'menu' | 'cart' | 'table-selection' | 'payment'
   | 'confirmation' | 'status' | 'contact'
   | 'about' | 'privacy' | 'terms'
-  | 'admin-login' | 'admin';
+  | 'admin-login' | 'admin' | 'forgot-password';
 
 export interface Notification {
   id: string;
@@ -197,14 +198,14 @@ export default function App() {
 
   const renderView = () => {
     // Guard: non-admin views require login
-    const publicViews: View[] = ['login', 'admin-login', 'contact', 'about', 'privacy', 'terms'];
+    const publicViews: View[] = ['login', 'admin-login', 'contact', 'about', 'privacy', 'terms', 'forgot-password'];
     if (!isLoggedIn && !publicViews.includes(currentView)) {
-      return <LoginView onLogin={handleLogin} onAdminLogin={() => setCurrentView('admin-login')} />;
+      return <LoginView onLogin={handleLogin} onAdminLogin={() => setCurrentView('admin-login')} onForgotPassword={() => setCurrentView('forgot-password')} />;
     }
 
     switch (currentView) {
       case 'login':
-        return <LoginView onLogin={handleLogin} onAdminLogin={() => setCurrentView('admin-login')} />;
+        return <LoginView onLogin={handleLogin} onAdminLogin={() => setCurrentView('admin-login')} onForgotPassword={() => setCurrentView('forgot-password')} />;
       case 'menu':
         return (
           <MenuView
@@ -235,6 +236,7 @@ export default function App() {
           <TableSelectionView
             onBack={() => setCurrentView('cart')}
             onNavigate={(view) => setCurrentView(view)}
+            onTableSelect={(table) => setSelectedTable(table)}
             {...sharedNavProps}
           />
         );
@@ -279,8 +281,13 @@ export default function App() {
         />;
       case 'admin':
         return <AdminView onLogout={handleLogout} />;
+      case 'forgot-password':
+        return <ResetPasswordView
+          onBack={() => setCurrentView('login')}
+          onSuccess={() => setCurrentView('login')}
+        />;
       default:
-        return <LoginView onLogin={handleLogin} />;
+        return <LoginView onLogin={handleLogin} onForgotPassword={() => setCurrentView('forgot-password')} />;
     }
   };
 

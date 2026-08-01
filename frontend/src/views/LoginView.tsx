@@ -6,9 +6,10 @@ import { authApi, authStore, AuthUser } from '../api/client';
 interface LoginViewProps {
   onLogin: (user: AuthUser) => void;
   onAdminLogin?: () => void;
+  onForgotPassword?: () => void;
 }
 
-export default function LoginView({ onLogin, onAdminLogin }: LoginViewProps) {
+export default function LoginView({ onLogin, onAdminLogin, onForgotPassword }: LoginViewProps) {
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -135,7 +136,7 @@ export default function LoginView({ onLogin, onAdminLogin }: LoginViewProps) {
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
                     <label className="text-sm font-medium text-on-surface">Password</label>
-                    <a href="#" className="text-xs font-semibold text-primary hover:underline">Forgot Password?</a>
+                    <a href="#" onClick={e => { e.preventDefault(); onForgotPassword?.(); }} className="text-xs font-semibold text-primary hover:underline">Forgot Password?</a>
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-outline" />

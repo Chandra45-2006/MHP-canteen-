@@ -8,6 +8,8 @@ export interface IUser extends Document {
   phone: string;
   password: string;
   role: 'student' | 'staff' | 'admin';
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
   createdAt: Date;
   comparePassword(candidate: string): Promise<boolean>;
 }
@@ -19,6 +21,8 @@ const UserSchema = new Schema<IUser>({
   phone:     { type: String, required: true, trim: true },
   password:  { type: String, required: true, minlength: 6 },
   role:      { type: String, enum: ['student', 'staff', 'admin'], default: 'student' },
+  resetPasswordToken:   { type: String },
+  resetPasswordExpires: { type: Date },
 }, { timestamps: true });
 
 // Hash password before save

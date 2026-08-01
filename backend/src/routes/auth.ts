@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import User from '../models/User';
 import { signToken, requireAuth, AuthRequest } from '../middleware/auth';
+import { sendPasswordResetEmail } from '../email';
 
 const router = Router();
 
@@ -104,8 +106,67 @@ router.put('/change-password', requireAuth, async (req: AuthRequest, res: Respon
     if (!match) return res.status(401).json({ error: 'Current password is incorrect' });
 
     user.password = newPassword;
-    await user.save(); // pre-save hook hashes it
+    await user.save();
     res.json({ message: 'Password updated successfully' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/auth/forgot-password — send reset link
+router.post('/forgot-password', async (req: Request, res: Response) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: 'Email is required' });
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    // Always return 200 to avoid email enumeration
+    if (!user) return res.json({ message: 'If this email exists, a reset link has been sent.' });
+
+    // Generate secure token
+    const token = crypto.randomBytes(32).toString('hex');
+    user.resetPasswordToken = token;
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await user.save();
+
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const resetUrl = `${frontendUrl}/reset-password?token=${token}&email=${encodeURIComponent(user.email)}`;
+
+    await sendPasswordResetEmail(user.email, user.firstName, resetUrl).catch(err =>
+      console.error('Reset email failed:', err.message)
+    );
+
+    res.json({ message: 'If this email exists, a reset link has been sent.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/auth/reset-password — set new password using token
+router.post('/reset-password', async (req: Request, res: Response) => {
+  try {
+    const { email, token, newPassword } = req.body;
+    if (!email || !token || !newPassword) {
+      return res.status(400).json({ error: 'Email, token, and new password are required' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findOne({
+      email: email.toLowerCase(),
+      resetPasswordToken: token,
+      resetPasswordExpires: { $gt: new Date() }, // not expired
+    });
+
+    if (!user) return res.status(400).json({ error: 'Invalid or expired reset link. Please request a new one.' });
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    res.json({ message: 'Password reset successfully. You can now log in.' });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
